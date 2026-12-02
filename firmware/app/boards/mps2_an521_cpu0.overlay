@@ -1,0 +1,7 @@
+/* HIL link on UART1 (QEMU second -serial), CTF trace on UART2 (third -serial) when tracing is enabled. */
+/ {
+	chosen {
+		helix,hil-uart = &uart1;
+		zephyr,tracing-uart = &uart2;
+	};
+};

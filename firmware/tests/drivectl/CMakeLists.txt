@@ -1,0 +1,5 @@
+cmake_minimum_required(VERSION 3.20.0)
+find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
+project(test_drivectl LANGUAGES C)
+include(${CMAKE_CURRENT_SOURCE_DIR}/../../lib/drivectl/CMakeLists.txt)
+target_sources(app PRIVATE src/test_foc.c src/test_blocks.c src/test_drive.c)

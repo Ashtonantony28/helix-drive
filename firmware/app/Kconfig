@@ -1,0 +1,26 @@
+mainmenu "Helix Drive"
+
+config HELIX_FAULT_INJECTION
+	bool "Accept fault-injection commands on the HIL link (test builds only)"
+	default n
+	help
+	  Enables the INJECT_HANG and INJECT_COMMS_FAULT commands used by the HIL scenarios to prove the
+	  task watchdog and comms supervision. Never enabled in a release image (features default off).
+
+config HELIX_CTRL_PRIORITY
+	int "Control thread priority (cooperative)"
+	default -2
+
+config HELIX_COMMS_PRIORITY
+	int "Command thread priority"
+	default 5
+
+config HELIX_SUPERVISOR_PRIORITY
+	int "Supervisor thread priority"
+	default 7
+
+config HELIX_TIMING
+	bool "Measure the control step in cycles (k_cycle_get_32) and report min/max/mean"
+	default y
+
+source "Kconfig.zephyr"

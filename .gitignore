@@ -1,0 +1,11 @@
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.slx
+*.slxc
+slprj/
+codegen/
+*_ert_rtw/
+*.autosave
+matlab/out/

@@ -1,0 +1,83 @@
+# Helix Drive: single source of truth for the joint drive (motor, reducer, load, rates, loop targets, limits).
+# Units: SI (m, rad, kg, s, V, A, N*m, degC). Conventions: docs/adr/0001.
+# Every number carries its source: [DS] datasheet, [HX] Helix Arm spec/plan, [EST] engineering estimate
+# with rationale, [DES] design choice. Changing a value is a reviewed edit; run `python tools/gen_params.py`.
+version: "0.1"
+
+motor:                      # T-Motor Antigravity MN8014 KV100 (80-class gimbal BLDC), Helix module L
+  name: "T-Motor MN8014 KV100"
+  kv_rpm_per_v: 100.0       # [DS] product name / spec table
+  pole_pairs: 20            # [EST] 36N40P stator typical of the 80-series antigravity line; not on datasheet
+  r_phase_ohm: 0.100        # [EST] phase-to-neutral; datasheet does not list it. ~5% of 48 V at 25 A
+  l_phase_h: 80.0e-6        # [EST] Ld = Lq (surface PM); typical 50-100 uH for 80-class gimbal motors
+  j_rotor_kgm2: 3.0e-4      # [EST] ~0.2 kg rotor ring at r = 40 mm (motor mass 392 g [DS])
+  b_viscous_nms: 1.0e-5     # [EST] bearing drag
+  i_peak_a: 52.0            # [DS] peak current (180 s)
+  torque_check_nm_at_a: [4.19, 45.68]   # [DS] T-Motor/LIGPOWER bench, 100% row; Kt check (sec. Kt below)
+
+reducer:                    # Helix module L cycloidal
+  ratio: 20.0               # [HX] spec/arm.yaml modules.L
+  efficiency: 0.85          # [EST] single-stage cycloidal
+  coulomb_out_nm: 0.5       # [EST] output-side Coulomb friction
+  viscous_out_nms: 0.05     # [EST] output-side viscous friction
+
+load:                       # J2 shoulder pitch, Helix Arm
+  joint: shoulder_pitch
+  j_out_kgm2: 0.60          # [HX] plan sizing: 1 kg payload at 0.6 m + ~2.5 kg at 0.3 m (+ links)
+  mgl_nm: 13.0              # [HX] static holding torque at full reach (plan sec. 3)
+  q_limits_rad: [-1.90, 0.75]   # [HX] spec/arm.yaml shoulder_pitch
+  vmax_rad_s: 2.0           # [HX]
+  amax_rad_s2: 10.0         # [DES] trajectory generator limit
+  peak_torque_nm: 35.0      # [HX] module L peak
+
+power:
+  vbus_v: 48.0              # [HX] ADR 0002 of Helix
+  vbus_min_v: 36.0          # [DES] under-voltage trip
+  vbus_max_v: 56.0          # [DES] over-voltage trip (regen)
+
+sensors:
+  encoder_bits: 14          # [DS] AS5047P-class absolute magnetic encoder on the motor shaft
+  out_encoder_bits: 14      # [DES] second absolute encoder on the joint output (Helix dual-encoder module)
+  adc_bits: 12              # [DES] STM32G431 ADC
+  adc_amps_full_scale: 100.0   # [DES] +-50 A across the ADC range (shunt + amp gain)
+  temp_derate_start_c: 80.0 # [DES]
+  temp_trip_c: 100.0        # [DES]
+
+mcu:                        # STM32G431 (Helix joint driver board), used by the HAL layer and timing budget
+  sysclk_hz: 170000000      # [DS] STM32G431 max core clock
+  pwm_period_ticks: 4250    # [DES] centre-aligned TIM1: 170 MHz / (2 * 20 kHz)
+
+rates:
+  f_current_hz: 20000       # [HX] FOC 20-40 kHz; PWM = current loop rate
+  velocity_div: 10          # [DES] 2 kHz
+  position_div: 20          # [DES] 1 kHz (Helix joint_position rate)
+
+control:                    # gains are DERIVED from these targets by tools/gen_params.py (ADR 0003)
+  current_bw_hz: 1500.0     # [DES] PI zero cancels the RL pole
+  velocity_bw_hz: 40.0      # [DES] limited by 14-bit encoder quantisation noise through the PLL (docs/control.md)
+  velocity_ki_ratio: 0.25   # [DES] integral corner at bw/4
+  position_bw_hz: 6.0       # [DES] ~vel bw / 6
+  pll_bw_hz: 150.0          # [DES] encoder tracking observer (400 Hz gave 1.4 A rms iq hunting at standstill)
+  vlimit_fraction: 0.95     # [DES] of the SVPWM linear limit Vbus/sqrt(3)
+  iq_max_a: 22.0            # [DES] 22 A * Kt * ratio * eff ~= 31 N*m < 35 N*m module peak
+  align_current_a: 8.0      # [DES]
+  align_time_s: 0.30        # [DES]
+  adc_cal_samples: 256      # [DES]
+  angle_comp_ticks: 1.5     # [DES] inverse-Park angle advance: 1 tick PWM update delay + 0.5 tick average
+
+faults:
+  overcurrent_a: 40.0       # [DES] phase current trip (below 52 A peak [DS])
+  following_error_rad: 0.30 # [DES] joint-side
+  encoder_max_step_counts: 400  # [DES] ~10x the count step at max motor speed per tick
+  comms_timeout_ms: 200     # [DES]
+  task_wdt_ms: 500          # [DES]
+
+plant_model:                # used only by the plant (Python twin, Simulink plant, HIL). Not firmware constants.
+  coulomb_smoothing_rad_s: 0.01   # [DES] tanh width for output Coulomb friction (keeps the ODE non-stiff)
+  thermal_rth_k_per_w: 1.5  # [EST] winding to ambient
+  thermal_cth_j_per_k: 200.0 # [EST] ~300 s thermal time constant
+  ambient_c: 25.0           # [DES]
+  substeps: 4               # [DES] RK4 substeps per current-loop tick
+  enc_mount_offset_rad: 1.234  # [DES] test fixture: the encoder is not mounted at electrical zero
+  adc_offset_counts: [7, -5]   # [DES] test fixture: amplifier offset the firmware must calibrate out
+  adc_noise_counts: 0.0     # [DES] 0 for back-to-back runs; HIL scenarios may raise it (seeded)

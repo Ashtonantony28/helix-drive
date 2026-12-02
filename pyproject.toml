@@ -1,0 +1,16 @@
+[project]
+name = "helixdrive"
+version = "0.1.0"
+description = "Helix Drive: model-based design + Zephyr RTOS firmware for a Helix Arm joint servo drive"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.26", "pyyaml>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "matplotlib>=3.8", "ruff>=0.5"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"

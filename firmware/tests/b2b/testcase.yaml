@@ -1,0 +1,10 @@
+common:
+  tags: b2b
+  platform_allow:
+    - native_sim/native/64
+    - mps2/an521/cpu0
+    - mps3/corstone300/an547
+  integration_platforms:
+    - native_sim/native/64
+tests:
+  helix.b2b.vectors: {}
