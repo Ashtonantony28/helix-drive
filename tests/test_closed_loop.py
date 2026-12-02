@@ -4,10 +4,23 @@ import math
 import numpy as np
 import pytest
 
-from helixdrive.ref_ctrl import ALIGN, CAL_ADC, F_ENCODER, F_FOLLOWING, F_OVERTEMP, F_UNDERVOLT, FAULT, IDLE, RUN, \
-    POSITION, TORQUE, Cmd, RefDrive
 from helixdrive.plant import Plant
-from helixdrive.sim import SCENARIOS, Scenario, run
+from helixdrive.ref_ctrl import (
+    ALIGN,
+    CAL_ADC,
+    F_ENCODER,
+    F_FOLLOWING,
+    F_OVERTEMP,
+    F_UNDERVOLT,
+    FAULT,
+    IDLE,
+    POSITION,
+    RUN,
+    TORQUE,
+    Cmd,
+    RefDrive,
+)
+from helixdrive.sim import SCENARIOS, run
 
 FS = 20000
 

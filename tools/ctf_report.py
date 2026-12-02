@@ -106,7 +106,7 @@ def timeline(evs: list[dict], path: Path, window: int = 400) -> None:
             rows[cur].append((t_in, t - t_in))
             cur = None
     fig, ax = plt.subplots(figsize=(10, 2.8), constrained_layout=True)
-    for k, (name, bars) in enumerate(sorted(rows.items())):
+    for k, (_name, bars) in enumerate(sorted(rows.items())):
         ax.broken_barh(bars, (k - 0.4, 0.8))
     ax.set_yticks(range(len(rows)), sorted(rows))
     ax.set_xlabel("trace timestamp (relative)")

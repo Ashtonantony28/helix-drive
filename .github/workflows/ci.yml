@@ -1,0 +1,86 @@
+# Helix Drive CI. Every job maps to a Verify command in CLAUDE.md / README.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  python:
+    name: Python twin, generators, ctypes SIL
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build
+      - run: pip install numpy pyyaml matplotlib pytest ruff
+      - name: Generated files are up to date
+        run: |
+          python tools/gen_params.py --check
+          python -m helixdrive.vectors --check
+      - run: ruff check helixdrive tools tests
+      - run: pytest -q
+
+  octave:
+    name: MATLAB port + Simulink diagram (Octave stand-ins)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y octave
+      - working-directory: matlab/tests
+        run: octave --no-gui --quiet --eval "test_b2b_vectors; test_mil_closed_loop; test_model_blocks; test_build_model_dryrun"
+
+  analysis:
+    name: MISRA / clang-tidy / strict warnings
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cppcheck clang clang-tidy cmake ninja-build
+      - run: make -C ci misra cppcheck-app clang-tidy warnings
+
+  zephyr:
+    name: Zephyr build, Twister, coverage, HIL, MCUboot
+    runs-on: ubuntu-24.04
+    container:
+      image: ghcr.io/zephyrproject-rtos/ci:v0.28.4
+      options: --user root
+    env:
+      ZEPHYR_BASE: /__w/zp/zephyr
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zephyr v4.2 workspace (only the modules this project uses)
+        run: |
+          mkdir -p /__w/zp && cd /__w/zp
+          west init -m https://github.com/zephyrproject-rtos/zephyr --mr v4.2.0 .
+          west config manifest.project-filter -- '-.*,+cmsis,+cmsis_6,+hal_stm32,+mcuboot,+mbedtls,+tinycrypt,+segger,+picolibc'
+          west update --narrow -o=--depth=1
+          pip install pyyaml numpy matplotlib gcovr cryptography
+      - name: Twister (native_sim, QEMU Cortex-M33, QEMU Cortex-M55)
+        run: make -C ci ztest
+      - name: Coverage gate (95 % lines, 80 % branches)
+        run: make -C ci coverage
+      - name: HIL image + suite (firmware in QEMU vs plant)
+        run: |
+          west build -b mps2/an521/cpu0 firmware/app -d build/an521 -- -DEXTRA_CONF_FILE="debug.conf;hil.conf"
+          export HELIX_QEMU=$(command -v qemu-system-arm || echo $ZEPHYR_SDK_INSTALL_DIR/sysroots/x86_64-pokysdk-linux/usr/bin/qemu-system-arm)
+          python3 -m helixdrive.hil_suite --out build/hil
+      - name: Release size canary (STM32G431, single image)
+        run: west build -b nucleo_g431rb firmware/app -d build/g431 -- -DEXTRA_CONF_FILE=release.conf
+      - name: MCUboot signed image (STM32G474) + imgtool verify
+        run: |
+          west build -b nucleo_g474re --sysbuild firmware/app -d build/g474-mcuboot -- -DEXTRA_CONF_FILE="release.conf;mcuboot.conf"
+          python3 /__w/zp/bootloader/mcuboot/scripts/imgtool.py verify \
+            -k /__w/zp/bootloader/mcuboot/root-ec-p256.pem build/g474-mcuboot/app/zephyr/zephyr.signed.bin
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reports
+          path: |
+            build/hil/
+            build/coverage*.html
+            build/twister/twister.json

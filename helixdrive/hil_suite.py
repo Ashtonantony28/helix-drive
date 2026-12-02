@@ -23,7 +23,7 @@ import numpy as np
 from . import framing as F
 from .hil import HilDrive
 from .plant import Plant
-from .ref_ctrl import ALIGN, F_COMMS, F_ENCODER, FAULT, IDLE, RUN, Cmd
+from .ref_ctrl import F_COMMS, F_ENCODER, FAULT, IDLE, RUN
 from .sim import HIL_ELF, SCENARIOS, run
 
 RR_TASK_WDT = 1

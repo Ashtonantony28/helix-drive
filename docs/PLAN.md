@@ -83,3 +83,14 @@ Flagged provisional until Helix M2 fixes the module sizes; changing them is a sp
 - QEMU timing is not real time: HIL is lock-stepped (simulated time), so timing claims come from the cycle/size
   reports and tracing, not wall clock.
 - MCUboot swap cannot be exercised on mps2 in QEMU: images are built and signed in CI; boot test marked unverified unless Renode works.
+
+## 8. As built (2026-12-02)
+Differences from the plan above, each recorded where it was decided:
+- HIL board is `mps2/an521/cpu0` (M33, CMSDK watchdog) rather than an385; timing and FPU tests on
+  `mps3/corstone300/an547` (ADR 0002).
+- Bandwidths lowered after the twin showed encoder-quantisation hunting: velocity 40 Hz, position 6 Hz, PLL 150 Hz
+  (spec/drive.yaml, docs/control.md).
+- OTA target moved from STM32G431 to STM32G474: the image does not fit two G431 slots (ADR 0005).
+- M6 cloud verification is Octave, not a static pytest: the `.m` controller and plant run against the vectors, the
+  diagram is emulated block by block, and `build_model.m` is dry-run against a strict mock Simulink API.
+- HIL lives in `helixdrive/` (`hil.py`, `hil_suite.py`) instead of a separate `hil/` package.
