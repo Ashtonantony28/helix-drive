@@ -22,6 +22,19 @@ atomic_t g_last_cmd_ms;
 
 extern void helix_task_wdt_cb(int channel_id, void *user_data);
 
+/* Control-step timing in hardware-timer cycles and ns. Under QEMU -icount shift=0, 1 ns == 1 instruction. */
+static void report_timing(void)
+{
+	ctrl_stats_t s;
+	ctrl_stats_get(&s);
+	const uint32_t hz = (uint32_t)sys_clock_hw_cycles_per_sec();
+	const uint32_t mean = (s.steps > 0U) ? (uint32_t)(s.cyc_sum / s.steps) : 0U;
+	printk("TIMING steps=%u overruns=%u hz=%u cyc_min=%u cyc_max=%u cyc_mean=%u ns_max=%u ns_mean=%u\n",
+	       s.steps, s.overruns, hz, s.cyc_min, s.cyc_max, mean,
+	       (uint32_t)(((uint64_t)s.cyc_max * 1000000000ULL) / hz),
+	       (uint32_t)(((uint64_t)mean * 1000000000ULL) / hz));
+}
+
 static uint8_t handle(const msg_cmd_t *c)
 {
 	uint8_t result = ACK_OK;
@@ -52,6 +65,9 @@ static uint8_t handle(const msg_cmd_t *c)
 		}
 		break;
 	case OP_PING:
+		break;
+	case OP_REPORT:
+		report_timing();
 		break;
 	case OP_INJECT_HANG:
 		if (IS_ENABLED(CONFIG_HELIX_FAULT_INJECTION)) {

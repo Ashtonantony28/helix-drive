@@ -1,0 +1,12 @@
+/* Joint driver bring-up on the NUCLEO-G431RB: HIL/host link on USART1 (PC4/PC5) until the FDCAN driver lands;
+ * console on LPUART1 (ST-LINK VCP). IWDG is the hardware watchdog behind the task watchdog. */
+/ {
+	chosen {
+		helix,hil-uart = &usart1;
+	};
+};
+
+&usart1 {
+	status = "okay";
+	current-speed = <921600>;
+};

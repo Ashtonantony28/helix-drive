@@ -8,6 +8,10 @@
 #include <zephyr/sys/reboot.h>
 #include <zephyr/task_wdt/task_wdt.h>
 
+#if defined(CONFIG_HELIX_IMAGE_CONFIRM)
+#include <zephyr/dfu/mcuboot.h>
+#endif
+
 #include "app_state.h"
 #include "breadcrumb.h"
 #include "drivectl/drive_params.h"
@@ -48,6 +52,24 @@ static bool drive_active(const dc_drive_t *d)
 	return (d->state == DC_ST_ALIGN) || (d->state == DC_ST_RUN) || (d->state == DC_ST_CAL_ADC);
 }
 
+/* OTA safety net: confirm a test image only after it has run healthy for a while (ADR 0005). */
+static void maybe_confirm_image(uint32_t now, uint32_t faults)
+{
+#if defined(CONFIG_HELIX_IMAGE_CONFIRM)
+	static bool done;
+	if (!done && (now > (uint32_t)CONFIG_HELIX_IMAGE_CONFIRM_MS) && ((faults & DC_F_INTERNAL) == 0U)) {
+		if (!boot_is_img_confirmed()) {
+			const int rc = boot_write_img_confirmed();
+			LOG_INF("MCUboot image confirmed (rc %d)", rc);
+		}
+		done = true;
+	}
+#else
+	ARG_UNUSED(now);
+	ARG_UNUSED(faults);
+#endif
+}
+
 static void sup_entry(void *p1, void *p2, void *p3)
 {
 	ARG_UNUSED(p1);
@@ -65,7 +87,9 @@ static void sup_entry(void *p1, void *p2, void *p3)
 		if (timeout && ((d->faults & DC_F_COMMS) == 0U)) {
 			dc_drive_raise_fault(d, DC_F_COMMS);
 		}
+		const uint32_t faults = d->faults;
 		drive_unlock(key);
+		maybe_confirm_image(now, faults);
 		if (timeout) {
 			LOG_WRN("host comms timeout (%u ms): COMMS fault, torque off", now - last);
 		}
