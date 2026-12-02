@@ -2,6 +2,7 @@
 #include <zephyr/ztest.h>
 
 #include "drivectl/drive.h"
+#include "drivectl/dc_math.h"
 #include "drivectl/drive_params.h"
 
 static dc_drive_t d;
@@ -138,4 +139,62 @@ ZTEST(drive, test_thermal_derate)
 	m.temp_c = 25.0f;
 	run_ticks(1, &m, &out);
 	zassert_within(d.t.iq_limit, DP_IQ_MAX, 1e-6f);
+}
+
+/* Bring the drive to RUN with a static rotor (open loop) and return the measurement used. */
+static dc_meas_t to_run(dc_out_t *out)
+{
+	dc_meas_t m = idle_meas();
+	dc_drive_enable(&d);
+	run_ticks(1U + DP_ADC_CAL_SAMPLES + DP_ALIGN_TICKS + 1U, &m, out);
+	zassert_equal(d.state, DC_ST_RUN);
+	return m;
+}
+
+ZTEST(drive, test_torque_mode_feedforward_and_limit)
+{
+	dc_out_t out;
+	dc_meas_t m = to_run(&out);
+	const dc_cmd_t c = {.mode = DC_MODE_TORQUE, .tau_target = 5.0f, .tau_ff = 1.0f};
+	dc_drive_set_cmd(&d, &c);
+	run_ticks(DP_VELOCITY_DIV, &m, &out);
+	zassert_within(d.t.iq_ref, 6.0f / (DP_RATIO * DP_KT), 1e-3f);
+	zassert_true(out.pwm_en);
+	const dc_cmd_t big = {.mode = DC_MODE_TORQUE, .tau_target = 1000.0f};
+	dc_drive_set_cmd(&d, &big);
+	run_ticks(DP_VELOCITY_DIV, &m, &out);
+	zassert_within(d.t.iq_ref, DP_IQ_MAX, 1e-4f, "torque command must clamp at iq_max");
+}
+
+ZTEST(drive, test_velocity_mode_ramp_and_soft_limit)
+{
+	dc_out_t out;
+	dc_meas_t m = to_run(&out);
+	const dc_cmd_t c = {.mode = DC_MODE_VELOCITY, .vel_target = 1.0f};
+	dc_drive_set_cmd(&d, &c);
+	run_ticks(DP_POSITION_DIV * 10U, &m, &out);
+	/* 10 position-loop periods at amax: ramp = 10 * amax * dt_pos */
+	zassert_within(d.vel_cmd_ramp, 10.0f * DP_AMAX_JOINT * DP_TS * (float)DP_POSITION_DIV, 1e-4f);
+	/* at the upper travel limit a positive velocity command is refused */
+	m.enc_out_raw = (uint16_t)(0.80f / (DC_TWO_PI_F / (float)DP_OUT_ENC_COUNTS));
+	dc_drive_disable(&d);
+	run_ticks(1, &m, &out);
+	dc_drive_enable(&d);
+	run_ticks(1U + DP_ADC_CAL_SAMPLES + 1U, &m, &out);
+	zassert_equal(d.state, DC_ST_RUN);
+	dc_drive_set_cmd(&d, &c);
+	run_ticks(DP_POSITION_DIV * 10U, &m, &out);
+	zassert_within(d.vel_cmd_ramp, 0.0f, 1e-6f);
+}
+
+ZTEST(drive, test_following_error_when_rotor_stuck)
+{
+	dc_out_t out;
+	dc_meas_t m = to_run(&out);
+	const dc_cmd_t c = {.mode = DC_MODE_POSITION, .pos_target = 0.0f};
+	dc_drive_set_cmd(&d, &c);
+	run_ticks((uint32_t)(0.6f / DP_TS), &m, &out); /* encoder frozen: the joint never moves */
+	zassert_equal(d.state, DC_ST_FAULT);
+	zassert_true((d.faults & DC_F_FOLLOWING) != 0U);
+	zassert_false(out.pwm_en);
 }

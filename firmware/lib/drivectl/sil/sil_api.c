@@ -1,4 +1,5 @@
 /* Flat C API over dc_drive_t for host SIL via Python ctypes (helixdrive/sil.py). Not built for targets. */
+#include <stddef.h>
 #include <stdlib.h>
 
 #include "drivectl/drive.h"
@@ -18,8 +19,8 @@ void sil_free(dc_drive_t *d)
 }
 
 /* meas: adc_a, adc_b, enc_raw, enc_out_raw, enc_valid; fmeas: vbus, temp. out: pwm_en, duty[3].
- * telem: 16 floats in dc_telem_t order followed by state, faults. */
-void sil_step(dc_drive_t *d, const int32_t imeas[5], const float fmeas[2], float out[4], float telem[18])
+ * telem: the 14 dc_telem_t fields in declaration order, then state, then faults (helixdrive/sil.py). */
+void sil_step(dc_drive_t *d, const int32_t imeas[5], const float fmeas[2], float out[4], float telem[16])
 {
 	dc_meas_t m;
 	m.adc_a = (int16_t)imeas[0];
@@ -35,12 +36,14 @@ void sil_step(dc_drive_t *d, const int32_t imeas[5], const float fmeas[2], float
 	out[1] = o.duty[0];
 	out[2] = o.duty[1];
 	out[3] = o.duty[2];
-	const float *t = &d->t.ia;
-	for (int i = 0; i < 16; i++) {
-		telem[i] = t[i];
+	const dc_telem_t *t = &d->t;
+	const float v[] = {t->ia, t->ib, t->id, t->iq, t->vd, t->vq, t->id_ref, t->iq_ref, t->vel_ref,
+			   t->q, t->qd, t->p_ref, t->theta_e, t->iq_limit};
+	for (size_t i = 0; i < (sizeof(v) / sizeof(v[0])); i++) {
+		telem[i] = v[i];
 	}
-	telem[16] = (float)d->state;
-	telem[17] = (float)d->faults;
+	telem[14] = (float)d->state;
+	telem[15] = (float)d->faults;
 }
 
 void sil_enable(dc_drive_t *d, int en)

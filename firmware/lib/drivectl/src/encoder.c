@@ -3,7 +3,8 @@
 #include "drivectl/dc_math.h"
 #include "drivectl/drive_params.h"
 
-#define DC_ENC_HALF ((int32_t)(DP_ENC_COUNTS / 2U))
+#define DC_ENC_N ((int32_t)DP_ENC_COUNTS)
+#define DC_ENC_HALF (DC_ENC_N / 2)
 
 void dc_enc_init(dc_enc_t *e)
 {
@@ -26,9 +27,9 @@ int32_t dc_enc_update(dc_enc_t *e, uint16_t raw)
 	} else {
 		step = (int32_t)raw - (int32_t)e->last_raw;
 		if (step >= DC_ENC_HALF) {
-			step -= (int32_t)DP_ENC_COUNTS;
+			step -= DC_ENC_N;
 		} else if (step < -DC_ENC_HALF) {
-			step += (int32_t)DP_ENC_COUNTS;
+			step += DC_ENC_N;
 		} else {
 			/* no wrap */
 		}
