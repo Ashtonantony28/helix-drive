@@ -26,7 +26,11 @@ end
 for k = 1:numel(modes)
     in = Simulink.SimulationInput(mdl);
     in = in.setModelParameter('SimulationMode', modes{k}, 'StopTime', num2str(t(end), 17));
-    if k > 1, in = in.setModelParameter('SystemTargetFile', 'ert.tlc'); end
+    if k > 1
+        % SIL compiles the ARM-targeted code for the host: portable word sizes keep the ARM int/long sizes.
+        in = in.setModelParameter('SystemTargetFile', 'ert.tlc', 'ProdHWDeviceType', 'ARM Compatible->ARM Cortex-M', ...
+                                  'PortableWordSizes', 'on');
+    end
     in = in.setExternalInput([t, meas, cmd]);
     out = sim(in);
     y = [as_rows(out.yout{1}.Values), as_rows(out.yout{2}.Values), as_rows(out.yout{3}.Values)];
