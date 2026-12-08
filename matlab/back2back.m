@@ -4,6 +4,7 @@ function res = back2back(varargin)
 %   Tolerances (ADR 0003): duties and iq_ref within 1e-6 (CSV holds 9 significant digits; float64 everywhere),
 %   identical state and PWM-enable sequences.
 root = setup_paths();
+addpath(fullfile(root, 'sim'));
 mdl = build_ctrl_model();
 load_system(fullfile(root, 'out', [mdl '.slx']));
 p = drive_params();
@@ -29,7 +30,8 @@ for k = 1:numel(modes)
     if k > 1, in = in.setModelParameter('SystemTargetFile', 'ert.tlc'); end
     in = in.setExternalInput([t, meas, cmd]);
     out = sim(in);
-    y = out.yout;   % [pwm_en duty(3) telem(6)]
+    y = [as_rows(out.yout{1}.Values), as_rows(out.yout{2}.Values), as_rows(out.yout{3}.Values)];
+    % columns: pwm_en duty(3) telem(6) = [q iq iq_ref p_ref state faults]
     r.mode = modes{k};
     r.ticks = size(y, 1);
     r.worst = max(max(abs([y(:, 2:4) - V(:, 11:13), y(:, 7) - V(:, 14)])));

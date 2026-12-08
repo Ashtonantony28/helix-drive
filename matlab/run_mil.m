@@ -19,7 +19,7 @@ in = Simulink.SimulationInput(mdl);
 in = in.setVariable('cmd_in', cmd_in, 'Workspace', mdl);
 in = in.setModelParameter('StopTime', num2str(dur - p.ts / 2, 17));
 tic; out = sim(in); wall = toc;
-telem = out.telem; x = out.x;
+telem = as_rows(out.telem); x = as_rows(out.x);
 R = readmatrix(fullfile(root, '..', 'vectors', 'mil_b2b_closed_loop.csv'));
 idx = 1:20:size(x, 1);
 q = x(idx, 4) / p.ratio;
