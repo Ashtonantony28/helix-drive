@@ -25,8 +25,7 @@ if license('test', 'RTW_Embedded_Coder') && ~any(strcmp(varargin, 'normal'))
 end
 for k = 1:numel(modes)
     in = Simulink.SimulationInput(mdl);
-    in = in.setModelParameter('SimulationMode', modes{k}, 'StopTime', num2str(t(end), 17), ...
-                              'LoadExternalInput', 'on');
+    in = in.setModelParameter('SimulationMode', modes{k}, 'StopTime', num2str(t(end), 17));
     if k > 1, in = in.setModelParameter('SystemTargetFile', 'ert.tlc'); end
     in = in.setExternalInput([t, meas, cmd]);
     out = sim(in);
