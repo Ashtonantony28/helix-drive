@@ -45,7 +45,8 @@ spec/drive.yaml ─ tools/gen_params.py ─┬─ firmware/lib/drivectl/include/
 | MCUboot image for STM32G474 | app 51.6 KB + MCUboot 31.2 KB, ECDSA-P256 signed, swap-using-move; `imgtool verify` passes | see [docs/firmware.md](docs/firmware.md#bootloader-and-ota) |
 | MATLAB port of the controller (Octave in CI) | b2b vectors worst 5e-9; closed loop 5e-12 rad vs Python | `octave --eval "cd matlab/tests; test_b2b_vectors; test_mil_closed_loop"` |
 | Simulink diagram (emulated block-by-block in Octave) | 5e-12 rad vs Python; authoring dry run against a strict mock API | `... test_model_blocks; test_build_model_dryrun` |
-| Simulink model itself, Embedded Coder SIL | **needs MATLAB Online** (not yet run) | `runtests('matlab/tests')`, `back2back` |
+| Simulink model in real Simulink (R2026b, MATLAB Online) | `helix_drive.slx` built by script and simulated: **4.99e-12 rad** vs Python twin, identical state sequence; 5 / 5 MATLAB tests | `runtests('matlab/tests')`, `run_mil` |
+| Embedded Coder | `ert.tlc` for ARM Cortex-M: 790-line `helix_drive_ctrl.c`; back-to-back on 9000 ticks, **Normal and SIL both worst 5.0e-9**, same states and PWM | `codegen`, `back2back` |
 
 Step response, firmware in QEMU vs the same C library on the host (left), and a 10 N·m load step at the joint (right):
 
@@ -61,7 +62,7 @@ Thread timeline decoded from the firmware's CTF trace (ctrl runs once per 50 µs
 |---|---|---|
 | Firmware build, Twister, QEMU HIL, analysis, coverage, tracing, MCUboot build + sign | Cloud container and GitHub Actions | All open source |
 | Python twin, vectors, plots; MATLAB `.m` port under Octave | Cloud and CI | Verifies the control logic without a MATLAB licence |
-| Building and simulating `helix_drive.slx`, Embedded Coder codegen, SIL back-to-back | **MATLAB Online** (Queen's licence) | Simulink is licensed and does not run in the container. MATLAB Online runs on MathWorks servers, so a laptop only needs a browser. Steps: [matlab/README.md](matlab/README.md) |
+| Building and simulating `helix_drive.slx`, Embedded Coder codegen, SIL back-to-back (last run 2026-12-08, R2026b) | **MATLAB Online** (Queen's licence) | Simulink is licensed and does not run in the container. MATLAB Online runs on MathWorks servers, so a laptop only needs a browser. Steps: [matlab/README.md](matlab/README.md) |
 
 ## Repository layout
 
@@ -104,8 +105,7 @@ make -C ci analysis coverage
   in for. Timing on the real M4F is an estimate from instruction counts.
 - The plant is an average-value model: no PWM ripple, no magnetic saturation, no cogging, rigid reducer.
 - Motor numbers are from the T-Motor datasheet where marked `[DS]` and estimated where marked `[EST]` in the spec.
-- The Simulink model and Embedded Coder output have been verified only through Octave stand-ins until someone runs
-  `matlab/README.md` in MATLAB Online.
+- The Simulink checks run in MATLAB Online, not in CI (licence); CI runs the Octave stand-ins on every commit.
 - The STM32G431 the Helix Arm plan picked is too small for two MCUboot slots of this image (ADR 0005), so the OTA
   build targets the pin-compatible STM32G474.
 

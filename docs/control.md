@@ -68,5 +68,6 @@ following error > 0.3 rad, comms timeout (200 ms), internal.
 | MATLAB port vs vectors | Octave `test_b2b_vectors` | 1e-6 | 5e-9 |
 | MATLAB closed loop vs Python | Octave `test_mil_closed_loop` | 1e-9 rad | 5e-12 rad |
 | Simulink diagram (emulated) vs Python | Octave `test_model_blocks` | 1e-9 rad | 5e-12 rad |
-| Simulink `.slx` vs Python | MATLAB `run_mil` | 1e-6 rad | not yet run |
+| Simulink `.slx` vs Python | MATLAB `run_mil` (R2026b) | 1e-6 rad | 4.99e-12 rad |
+| Embedded Coder SIL vs vectors | MATLAB `back2back` | 1e-6, same states | 5.0e-9 |
 | Firmware in QEMU vs host SIL | `hil_suite` | 1e-3 rad | 5.4e-6 rad |

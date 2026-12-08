@@ -14,6 +14,15 @@ port of the C library, so it is ready for Embedded Coder.
 | `sim/run_mil_script.m` | The same closed loop in plain MATLAB/Octave (no Simulink) |
 | `tests/` | `runtests('tests')` in MATLAB; the Octave-compatible ones also run in CI |
 
+## Last real run (2026-12-08, MATLAB Online R2026b Update 2)
+
+| Command | Result |
+|---|---|
+| `runtests('tests')` | 5 passed, 0 failed |
+| `run_mil` | 450 samples, max \|q - q_python\| = 4.99e-12 rad, states match, 0.9 s wall |
+| `codegen` | `ert.tlc`, ARM Cortex-M, `helix_drive_ctrl.c` 790 lines |
+| `back2back` | Normal and SIL: 9000 ticks, worst 5.0e-9, states and PWM identical |
+
 ## What to run in MATLAB Online (about 10 minutes)
 
 MATLAB Online runs on MathWorks' servers with the Queen's licence, so this does not load the laptop.
@@ -21,7 +30,7 @@ MATLAB Online runs on MathWorks' servers with the Queen's licence, so this does 
 1. Open <https://matlab.mathworks.com> and sign in with the Queen's account.
 2. In the MATLAB command window, get the repository (or upload a zip of it to MATLAB Drive):
    ```matlab
-   !git clone https://github.com/Ashtonantony28/helix-drive.git
+   !git clone https://github.com/Ashtonantony28/helix-drive.git   % add -b <branch> until main exists
    cd helix-drive/matlab
    ```
 3. Run the checks:
