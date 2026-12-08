@@ -28,6 +28,7 @@ enum cmd_op {
 	OP_INJECT_HANG = 5,
 	OP_PING = 6,
 	OP_INJECT_COMMS_FAULT = 7,
+	OP_REPORT = 8,
 };
 
 typedef struct {

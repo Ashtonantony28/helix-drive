@@ -12,7 +12,6 @@ import csv
 import io
 import math
 import sys
-from pathlib import Path
 
 from .params import ROOT
 from .ref_ctrl import POSITION, Cmd
@@ -20,6 +19,7 @@ from .sim import Scenario, run
 
 VEC_DIR = ROOT / "vectors"
 CSV_PATH = VEC_DIR / "b2b_step.csv"
+MIL_PATH = VEC_DIR / "mil_b2b_closed_loop.csv"
 HDR_PATH = ROOT / "firmware" / "tests" / "b2b" / "src" / "b2b_vectors.h"
 Q0 = -math.pi / 2
 STEP = 0.2
@@ -58,6 +58,19 @@ def build_rows() -> list[list[str]]:
                      f"{m['temp_c']:.9g}", "1" if pwm else "0", *(f"{x:.9g}" for x in duty),
                      f"{r.t['iq_ref']:.9g}", str(r.state)])
     return rows
+
+
+def render_mil(decimate: int = 20) -> str:
+    """Closed-loop reference trajectory of the same scenario (plant + controller), at 1 kHz, for the MATLAB/Simulink
+    MIL comparison (matlab/tests/test_mil_closed_loop.m, matlab/run_mil.m)."""
+    log = run(scenario(), "ref")
+    buf = io.StringIO()
+    w = csv.writer(buf, lineterminator="\n")
+    w.writerow(["t", "q_true", "iq", "iq_ref", "p_ref", "state"])
+    for i in range(0, len(log["t"]), decimate):
+        w.writerow([f"{log['t'][i]:.9g}", f"{log['q_true'][i]:.12g}", f"{log['iq'][i]:.9g}",
+                    f"{log['iq_ref'][i]:.9g}", f"{log['p_ref'][i]:.12g}", str(int(log["state"][i]))])
+    return buf.getvalue()
 
 
 def render_csv(rows: list[list[str]]) -> str:
@@ -101,7 +114,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true")
     a = ap.parse_args()
     rows = build_rows()
-    outs = {CSV_PATH: render_csv(rows), HDR_PATH: render_header(rows)}
+    outs = {CSV_PATH: render_csv(rows), HDR_PATH: render_header(rows), MIL_PATH: render_mil()}
     stale = [p for p, t in outs.items() if not p.exists() or p.read_text(encoding="utf-8") != t]
     if a.check:
         if stale:

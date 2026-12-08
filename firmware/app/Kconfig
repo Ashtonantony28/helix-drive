@@ -23,4 +23,18 @@ config HELIX_TIMING
 	bool "Measure the control step in cycles (k_cycle_get_32) and report min/max/mean"
 	default y
 
+config HELIX_IMAGE_CONFIRM
+	bool "Confirm the running MCUboot image after a healthy run"
+	default y
+	depends on BOOTLOADER_MCUBOOT && MCUBOOT_IMG_MANAGER
+	help
+	  A freshly swapped-in image runs in test mode; if it resets before confirming itself, MCUboot reverts to
+	  the previous image on the next boot. The supervisor confirms after HELIX_IMAGE_CONFIRM_MS of healthy
+	  operation (no internal fault, watchdogs fed).
+
+config HELIX_IMAGE_CONFIRM_MS
+	int "Healthy run time before confirming a test image (ms)"
+	default 5000
+	depends on HELIX_IMAGE_CONFIRM
+
 source "Kconfig.zephyr"

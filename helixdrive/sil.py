@@ -45,7 +45,7 @@ class SilDrive:
         self._im = (C.c_int32 * 5)()
         self._fm = (C.c_float * 2)()
         self._out = (C.c_float * 4)()
-        self._tel = (C.c_float * 18)()
+        self._tel = (C.c_float * 16)()
         self.t: dict[str, float] = {}
         self.state = 0
         self.faults = 0
@@ -76,6 +76,6 @@ class SilDrive:
         self.lib.sil_step(self.h, im, fm, self._out, self._tel)
         tel = list(self._tel)
         self.t = dict(zip(TELEM_KEYS, tel[:14]))
-        self.state, self.faults = int(tel[16]), int(tel[17])
+        self.state, self.faults = int(tel[14]), int(tel[15])
         o = list(self._out)
         return o[0] > 0.5, o[1:4]

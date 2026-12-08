@@ -1,0 +1,14 @@
+/* STM32G474 joint driver (ADR 0005): same G4 family as the G431, 512 KB flash for MCUboot A/B slots.
+ * Host link on USART1 until the FDCAN driver lands; console on LPUART1 (ST-LINK VCP); IWDG behind the task wdt. */
+/ {
+	chosen {
+		helix,hil-uart = &usart1;
+	};
+};
+
+&usart1 {
+	pinctrl-0 = <&usart1_tx_pc4 &usart1_rx_pc5>;
+	pinctrl-names = "default";
+	status = "okay";
+	current-speed = <921600>;
+};

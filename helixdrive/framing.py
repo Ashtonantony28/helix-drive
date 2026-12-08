@@ -6,7 +6,8 @@ import struct
 
 T_SENSOR, T_CMD = 0x01, 0x02
 T_ACTUATE, T_HELLO, T_ACK = 0x81, 0x82, 0x83
-OP_ENABLE, OP_DISABLE, OP_CLEAR, OP_SET, OP_INJECT_HANG, OP_PING, OP_INJECT_COMMS_FAULT = 1, 2, 3, 4, 5, 6, 7
+(OP_ENABLE, OP_DISABLE, OP_CLEAR, OP_SET, OP_INJECT_HANG, OP_PING, OP_INJECT_COMMS_FAULT,
+ OP_REPORT) = 1, 2, 3, 4, 5, 6, 7, 8
 
 FMT = {
     T_SENSOR: "<BIhhHHBff",           # type, tick, adc_a, adc_b, enc, enc_out, flags, vbus, temp

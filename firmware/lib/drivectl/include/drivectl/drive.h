@@ -62,10 +62,14 @@ typedef struct {
 } dc_out_t;
 
 typedef struct {
-	float ia, ib;         /* A */
-	float id, iq;         /* A */
-	float vd, vq;         /* V */
-	float id_ref, iq_ref; /* A */
+	float ia;             /* A */
+	float ib;             /* A */
+	float id;             /* A */
+	float iq;             /* A */
+	float vd;             /* V */
+	float vq;             /* V */
+	float id_ref;         /* A */
+	float iq_ref;         /* A */
 	float vel_ref;        /* motor rad/s */
 	float q;              /* joint rad */
 	float qd;             /* joint rad/s (PLL) */
@@ -82,14 +86,18 @@ typedef struct {
 	bool enable_req;
 	dc_cmd_t cmd;
 	/* calibration */
-	int32_t adc_sum_a, adc_sum_b;
-	float adc_off_a, adc_off_b;
+	int32_t adc_sum_a;
+	int32_t adc_sum_b;
+	float adc_off_a;
+	float adc_off_b;
 	float theta_e_off;
 	float q_bias;         /* joint rad, from dual-encoder homing */
 	bool aligned;
 	/* estimators and loops */
 	dc_enc_t enc;
-	dc_pi_t pi_d, pi_q, pi_vel;
+	dc_pi_t pi_d;
+	dc_pi_t pi_q;
+	dc_pi_t pi_vel;
 	dc_traj_t traj;
 	float vel_cmd_ramp;   /* joint rad/s, velocity-mode ramp */
 	float iq_ref_hold;    /* A, from the velocity loop or torque mode */

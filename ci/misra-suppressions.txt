@@ -1,0 +1,13 @@
+# cppcheck MISRA suppressions. Every entry is justified in ci/misra-deviations.md (D-numbers).
+# D1: generated parameter header exposes the complete spec; not every constant is used by every unit.
+misra-c2012-2.5:*/drivectl/drive_params.h
+# D2: public fault-bit and API macros are used by the application, not the library itself.
+misra-c2012-2.5:*/drivectl/drive.h
+misra-c2012-2.5:*/drivectl/dc_math.h
+# D3: guard-clause early returns in the link codecs (advisory rule 15.5), app/src/frame.c only.
+misra-c2012-15.5:*/app/src/frame.c
+# D4: float <-> uint32 bit copies through memcpy in the little-endian codecs (rule 21.15).
+misra-c2012-21.15:*/app/src/frame.c
+missingIncludeSystem
+unusedFunction
+checkersReport

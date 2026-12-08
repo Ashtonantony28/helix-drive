@@ -88,3 +88,58 @@ ZTEST(frame, test_sensor_codec)
 	zassert_equal(m.vbus, 48.0f);
 	zassert_false(msg_sensor_decode(p, sizeof(p) - 1U, &m));
 }
+
+ZTEST(frame, test_cmd_codec)
+{
+	uint8_t p[MSG_CMD_SET_LEN] = {FT_CMD, OP_SET, 1};
+	const float vals[4] = {0.5f, -1.0f, 2.0f, 3.0f};
+	memcpy(&p[3], vals, sizeof(vals));
+	msg_cmd_t c;
+	zassert_true(msg_cmd_decode(p, sizeof(p), &c));
+	zassert_equal(c.op, OP_SET);
+	zassert_equal(c.mode, 1U);
+	zassert_equal(c.pos, 0.5f);
+	zassert_equal(c.tau_ff, 3.0f);
+	zassert_false(msg_cmd_decode(p, sizeof(p) - 1U, &c), "short SET rejected");
+	const uint8_t ping[] = {FT_CMD, OP_PING};
+	zassert_true(msg_cmd_decode(ping, sizeof(ping), &c));
+	const uint8_t ping_long[] = {FT_CMD, OP_PING, 0};
+	zassert_false(msg_cmd_decode(ping_long, sizeof(ping_long), &c));
+	const uint8_t wrong[] = {FT_SENSOR, OP_PING};
+	zassert_false(msg_cmd_decode(wrong, sizeof(wrong), &c));
+}
+
+ZTEST(frame, test_tx_codecs)
+{
+	uint8_t p[MSG_ACTUATE_LEN];
+	const msg_actuate_t a = {.tick = 0x01020304U, .pwm_en = 1U, .ccr = {1, 2, 3}, .state = 3U, .faults = 0x40U,
+				 .q = 1.0f};
+	zassert_equal(msg_actuate_encode(&a, p, sizeof(p)), MSG_ACTUATE_LEN);
+	zassert_equal(p[0], FT_ACTUATE);
+	zassert_equal(p[1], 0x04U);
+	zassert_equal(p[13], 0x40U);
+	zassert_equal(msg_actuate_encode(&a, p, sizeof(p) - 1U), 0U);
+	uint8_t h[MSG_HELLO_LEN];
+	zassert_equal(msg_hello_encode(1U, 2U, "a-very-long-version-string", h, sizeof(h)), MSG_HELLO_LEN);
+	zassert_equal(h[1], 1U);
+	zassert_equal(h[6 + HELLO_VERSION_LEN - 1U], (uint8_t)'s', "version truncated to 16 bytes");
+	zassert_equal(msg_hello_encode(1U, 2U, "v", h, 3U), 0U);
+	uint8_t k[MSG_ACK_LEN];
+	zassert_equal(msg_ack_encode(OP_SET, 0U, k, sizeof(k)), MSG_ACK_LEN);
+	zassert_equal(msg_ack_encode(OP_SET, 0U, k, 2U), 0U);
+	uint8_t big[FRAME_MAX_PAYLOAD + 1U] = {0};
+	uint8_t enc[FRAME_MAX_ENCODED + 8U];
+	zassert_equal(frame_encode(big, sizeof(big), enc, sizeof(enc)), 0U, "oversize payload rejected");
+}
+
+ZTEST(frame, test_empty_and_garbage_frames)
+{
+	frame_rx_t rx;
+	frame_rx_init(&rx);
+	uint8_t out[FRAME_MAX_PAYLOAD];
+	zassert_equal(frame_rx_byte(&rx, 0x00U, out, sizeof(out)), 0U);
+	zassert_equal(rx.framing_errors, 0U, "back-to-back delimiters are not errors");
+	(void)frame_rx_byte(&rx, 0x05U, out, sizeof(out)); /* COBS code points past the end */
+	(void)frame_rx_byte(&rx, 0x00U, out, sizeof(out));
+	zassert_equal(rx.framing_errors, 1U);
+}

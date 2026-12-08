@@ -221,13 +221,14 @@ void dc_drive_step(dc_drive_t *d, const dc_meas_t *m, dc_out_t *out)
 	}
 
 	out_off(out);
+	bool entered = false; /* a state was entered this tick: its phase_tick starts at 0 on the next one */
 	switch (d->state) {
 	case DC_ST_IDLE:
 		if (d->enable_req && (d->faults == 0U)) {
 			d->adc_sum_a = 0;
 			d->adc_sum_b = 0;
 			enter(d, DC_ST_CAL_ADC);
-			return; /* CAL_ADC starts sampling on the next tick with phase_tick = 0 */
+			entered = true;
 		}
 		break;
 	case DC_ST_CAL_ADC:
@@ -238,11 +239,11 @@ void dc_drive_step(dc_drive_t *d, const dc_meas_t *m, dc_out_t *out)
 			d->adc_off_b = (float)d->adc_sum_b / (float)DP_ADC_CAL_SAMPLES;
 			reset_loops(d);
 			if (d->aligned) {
-				home_and_run(d, m);
-				return; /* PWM stays off this tick */
+				home_and_run(d, m); /* PWM stays off this tick */
+			} else {
+				enter(d, DC_ST_ALIGN);
 			}
-			enter(d, DC_ST_ALIGN);
-			return;
+			entered = true;
 		}
 		break;
 	case DC_ST_ALIGN: {
@@ -257,7 +258,7 @@ void dc_drive_step(dc_drive_t *d, const dc_meas_t *m, dc_out_t *out)
 			d->theta_e_off = dc_wrap_pi((float)DP_POLE_PAIRS * th_m);
 			d->aligned = true;
 			home_and_run(d, m);
-			return;
+			entered = true;
 		}
 		break;
 	}
@@ -286,5 +287,7 @@ void dc_drive_step(dc_drive_t *d, const dc_meas_t *m, dc_out_t *out)
 	default:
 		break;
 	}
-	d->phase_tick++;
+	if (!entered) {
+		d->phase_tick++;
+	}
 }

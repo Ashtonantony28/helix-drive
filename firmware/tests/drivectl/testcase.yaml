@@ -8,3 +8,8 @@ common:
     - native_sim/native/64
 tests:
   helix.drivectl.unit: {}
+  helix.drivectl.sanitize:
+    filter: CONFIG_ARCH_POSIX
+    extra_configs:
+      - CONFIG_ASAN=y
+      - CONFIG_UBSAN=y
