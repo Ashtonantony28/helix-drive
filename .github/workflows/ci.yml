@@ -60,6 +60,13 @@ jobs:
           west config manifest.project-filter -- '-.*,+cmsis,+cmsis_6,+hal_stm32,+mcuboot,+mbedtls,+tinycrypt,+segger,+picolibc'
           west update --narrow -o=--depth=1
           pip install pyyaml numpy matplotlib gcovr cryptography
+      - name: Locate the Zephyr SDK baked into the CI image
+        # Actions overrides HOME in container jobs, which hides the SDK's CMake package registration (~/.cmake).
+        run: |
+          sdk=$(ls -d /opt/toolchains/zephyr-sdk-* | sort -V | tail -1)
+          echo "Using $sdk"
+          echo "ZEPHYR_SDK_INSTALL_DIR=$sdk" >> "$GITHUB_ENV"
+          echo "ZEPHYR_TOOLCHAIN_VARIANT=zephyr" >> "$GITHUB_ENV"
       - name: Twister (native_sim, QEMU Cortex-M33, QEMU Cortex-M55)
         run: make -C ci ztest
       - name: Coverage gate (95 % lines, 80 % branches)
